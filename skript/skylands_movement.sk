@@ -1,0 +1,12 @@
+# ============================================
+#  Skylands Movement - Skript (SkBee)
+#  Prevents void deaths below floating islands
+# ============================================
+
+options:
+    dimension: skylands:skylands
+
+on player move:
+    if world of player is "{@dimension}":
+        if player's y-coord < -50:
+            apply levitation 5 to player for 3 seconds

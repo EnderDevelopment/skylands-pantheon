@@ -1,0 +1,12 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 987654321,
+    "spacing": 24,
+    "separation": 12
+  },
+  "exclusion": {
+    "type": "minecraft:biome_filter",
+    "biomes": "#skylands:has_pantheon"
+  }
+}

@@ -1,0 +1,233 @@
+# ============================================
+#  Skylands Pantheon - Skript (SkBee)
+#  Greek gods of the Pantheon, led by Zeus.
+#  Requires: Skript + SkBee
+# ============================================
+
+options:
+    dimension: skylands:skylands
+    pantheon-radius: 24
+    zeus-health: 1000
+
+# ------------ pedestals / right-click challenge ------------
+
+on right click:
+    if event-block is not set:
+        stop
+    if block at event-block is quartz pillar or block at event-block is quartz block:
+        if world of event-block is "{@dimension}":
+            if player's held item is diamond:
+                cancel event
+                challenge god for player at event-block
+
+function challengeGod(p: player, b: block):
+    set {_tag} to tag "skylands_god" of {_b}
+    if {_tag} is not set:
+        send "&cThis pedestal is not attuned to a god." to {_p}
+        stop
+    if {_tag} = "zeus":
+        set {_god} to "Zeus"
+    else if {_tag} = "poseidon":
+        set {_god} to "Poseidon"
+    else if {_tag} = "hades":
+        set {_god} to "Hades"
+    else if {_tag} = "ares":
+        set {_god} to "Ares"
+    else:
+        send "&cUnknown god on this pedestal." to {_p}
+        stop
+    if {skylands::fight::%{_p}'s uuid%} is set:
+        send "&cYou are already challenging a god!" to {_p}
+        stop
+    if {skylands::god-alive::%{_god}%} is true:
+        send "&c%{_god}% is already being challenged by someone else." to {_p}
+        stop
+    set {skylands::god-alive::%{_god}%} to true
+    set {skylands::fight::%{_p}'s uuid%} to {_god}
+    set {skylands::pedestal::%{_god}%} to location of {_b}
+    buildColosseum({_god}, location of {_b})
+    sendAnimation({_p}, {_god})
+    send "&6&l%{_god}% &eaccepts your challenge!" to {_p}
+    spawnGod({_god}, {_p})
+
+# ------------ colosseums (personalized arenas) ------------
+
+function buildColosseum(god: text, center: location):
+    set {_c} to {_center}
+    set {_c}'s y-coord to ({_c}'s y-coord + 8)
+    set {_r} to 14
+    loop integers from 0 to 360:
+        set {_a} to loop-value
+        set {_x} to ({_r} * cos({_a}))
+        set {_z} to ({_r} * sin({_a}))
+        set {_l} to location at ({_c}'s x-coord + {_x}), {_c}'s y-coord, ({_c}'s z-coord + {_z}) in world of {_c}
+        if {_god} = "Zeus":
+            set block at {_l} to polished granite
+        else if {_god} = "Poseidon":
+            set block at {_l} to prismarine bricks
+        else if {_god} = "Hades":
+            set block at {_l} to polished blackstone bricks
+        else:
+            set block at {_l} to polished andesite
+    # floor
+    loop integers from -{_r} to {_r}:
+        set {_fx} to loop-value
+        loop integers from -{_r} to {_r}:
+            if distance between location at ({_c}'s x-coord + {_fx}), 0, ({_c}'s z-coord + loop-value-2) and {_c} <= {_r}:
+                set {_fl} to location at ({_c}'s x-coord + {_fx}), ({_c}'s y-coord - 1), ({_c}'s z-coord + loop-value-2) in world of {_c}
+                if {_god} = "Hades":
+                    set block at {_fl} to obsidian
+                else:
+                    set block at {_fl} to smooth quartz
+
+# ------------ spawn animations ------------
+
+function sendAnimation(p: player, god: text):
+    if {_god} = "Zeus":
+        play sound "entity.lightning_bolt.thunder" with volume 2 at {_p}
+        loop 10 times:
+            strike lightning at location of {_p}
+            wait 3 ticks
+    else if {_god} = "Poseidon":
+        play sound "entity.player.splash" with volume 2 at {_p}
+        loop 20 times:
+            set {_l} to location 5 meters in random direction of {_p}
+            show particle minecraft:rain at {_l} for {_p}
+            wait 1 tick
+    else if {_god} = "Hades":
+        play sound "entity.wither.spawn" with volume 1 at {_p}
+        loop 20 times:
+            show particle minecraft:smoke at location 3 meters above {_p} for {_p}
+            wait 1 tick
+    else:
+        play sound "entity.ender_dragon.growl" at {_p}
+        loop 20 times:
+            show particle minecraft:crit at location 3 meters above {_p} for {_p}
+            wait 1 tick
+
+# ------------ spawn the gods ------------
+
+function spawnGod(god: text, p: player):
+    set {_base} to {skylands::pedestal::%{_god}%}
+    set {_l} to location 8 meters east of {_base}
+    if {_god} = "Zeus":
+        set {_e} to spawn a vindicator at {_l}
+        set display name of {_e} to "&6&lZeus ⚡ King of the Gods"
+        set health of {_e} to {@zeus-health}
+        set max health of {_e} to {@zeus-health}
+        set {_e}'s equipment helmet to golden helmet
+        set {_e}'s equipment chestplate to golden chestplate
+        set {_e}'s equipment legs to golden leggings
+        set {_e}'s equipment boots to golden boots
+        set {_e}'s equipment main hand to diamond sword
+        make {_e} invulnerable for 100 ticks
+    else if {_god} = "Poseidon":
+        set {_e} to spawn a drowned at {_l}
+        set display name of {_e} to "&b&lPoseidon 🌊 Lord of the Sea"
+        set health of {_e} to 600
+        set max health of {_e} to 600
+        set {_e}'s equipment main hand to trident
+    else if {_god} = "Hades":
+        set {_e} to spawn a wither skeleton at {_l}
+        set display name of {_e} to "&8&lHades 💀 Lord of the Underworld"
+        set health of {_e} to 600
+        set max health of {_e} to 600
+        set {_e}'s equipment main hand to netherite sword
+    else if {_god} = "Ares":
+        set {_e} to spawn a piglin brute at {_l}
+        set display name of {_e} to "&c&lAres ⚔ God of War"
+        set health of {_e} to 600
+        set max health of {_e} to 600
+        set {_e}'s equipment helmet to iron helmet
+        set {_e}'s equipment main hand to netherite axe
+    set {skylands::god-entity::%{_god}%} to {_e}
+    set {skylands::god-player::%{_god}%} to {_p}'s uuid
+
+# ------------ rewards ------------
+
+on death of entity:
+    if {skylands::god-entity::*} contains victim:
+        loop {skylands::god-entity::*}:
+            if loop-value = victim:
+                set {_god} to loop-index
+        set {skylands::god-alive::%{_god}%} to false
+        set {_p} to {skylands::god-player::%{_god}%}
+        set {_player} to player from uuid {_p}
+        if {_god} = "Zeus":
+            give {_player} a diamond sword named "&6&lZeus' Thunderblade ⚡" with lore "&7Forged on Mount Olympus." and "&7Deals &c+8 ⚡ damage" and "" and "&eRight-click to call a lightning strike!"
+        else if {_god} = "Poseidon":
+            give {_player} a trident named "&b&lPoseidon's Tidecaller 🌊" with lore "&7Commands the power of the sea." and "&eRiptide III empowered by the god."
+        else if {_god} = "Hades":
+            give {_player} a netherite sword named "&8&lHades' Soul Reaper 💀" with lore "&7Drinks the souls of the slain."
+        else if {_god} = "Ares":
+            give {_player} a netherite axe named "&c&lAres' Warmonger ⚔" with lore "&7Forged in the fires of endless war."
+        send "&aYou have earned the weapon of %{_god}%!" to {_player}
+        delete {skylands::god-entity::%{_god}%}
+        delete {skylands::god-player::%{_god}%}
+        delete {skylands::fight::%{_p}%}
+
+# ------------ god powers ------------
+
+on damage of a player:
+    if {skylands::god-entity::*} contains attacker:
+        set {_attacker} to attacker
+        loop {skylands::god-entity::*}:
+            if loop-value-1 = {_attacker}:
+                set {_god} to loop-index-1
+        if {_god} = "Zeus":
+            strike lightning at victim
+        else if {_god} = "Poseidon":
+            apply slowness 3 to victim for 5 seconds
+        else if {_god} = "Hades":
+            apply wither 1 to victim for 5 seconds
+        else if {_god} = "Ares":
+            apply weakness 2 to victim for 5 seconds
+
+# ------------ custom weapon effects ------------
+
+on right click holding a diamond sword:
+    if name of player's held item contains "Zeus' Thunderblade":
+        if {skylands::tb-cooldown::%player's uuid%} is not set:
+            set {skylands::tb-cooldown::%player's uuid%} to now
+            strike lightning at targeted block of player
+            send "&b⚡ Thunder strikes where you point!" to player
+        else if difference between {skylands::tb-cooldown::%player's uuid%} and now > 5 seconds:
+            delete {skylands::tb-cooldown::%player's uuid%}
+
+# ------------ pantheon island chance ------------
+
+on chunk load:
+    if world of event-world is "{@dimension}":
+        if chance of 10%:
+            if {skylands::pantheon-done::%chunk at (location at (chunk's x-coord of event-chunk * 16), 64, (chunk's z-coord of event-chunk * 16) in world of event-world)%} is not set:
+                set {skylands::pantheon-done::%chunk at (location at (chunk's x-coord of event-chunk * 16), 64, (chunk's z-coord of event-chunk * 16) in world of event-world)%} to true
+                set {_c} to location at (chunk's x-coord of event-chunk * 16 + 8), 96, (chunk's z-coord of event-chunk * 16 + 8) in world of event-world
+                buildSmallPantheon({_c})
+
+function buildSmallPantheon(center: location):
+    set {_c} to {_center}
+    # marble platform
+    loop integers from -5 to 5:
+        set {_x} to loop-value
+        loop integers from -5 to 5:
+            set {_l} to location at ({_c}'s x-coord + {_x}), ({_c}'s y-coord - 1), ({_c}'s z-coord + loop-value-2) in world of {_c}
+            set block at {_l} to smooth quartz
+    # pillars + pedestals at 4 corners
+    set {_pillarOffsets} to 5
+    loop integers from 1 to 4:
+        set {_dx} to 4
+        set {_dz} to 4
+        if loop-value = 2:
+            set {_dx} to -4
+        else if loop-value = 3:
+            set {_dz} to -4
+        else if loop-value = 4:
+            set {_dx} to -4
+            set {_dz} to -4
+        loop integers from 0 to 3:
+            set {_pl} to location at ({_c}'s x-coord + {_dx}), ({_c}'s y-coord + loop-value-2), ({_c}'s z-coord + {_dz}) in world of {_c}
+            set block at {_pl} to quartz pillar
+        set {_ped} to location at ({_c}'s x-coord + {_dx}), ({_c}'s y-coord + 4), ({_c}'s z-coord + {_dz}) in world of {_c}
+        set block at {_ped} to quartz block
+        set {_godTags} to "zeus", "poseidon", "hades", "ares"
+        set tag "skylands_god" of block at {_ped} to "%{_godTags}[loop-value]%"
